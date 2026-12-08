@@ -1,8 +1,8 @@
 {
-  "name": "baki-harian-plus",
+  "name": "daily-spendings",
   "version": "1.0.0",
   "private": true,
-  "description": "Tracker belanja harian dengan baki terkumpul, streak, sasaran dan ringkasan bulan",
+  "description": "Trackerfor daily spendings and savings",
   "dependencies": {
     "@capacitor/android": "^7.0.0",
     "@capacitor/cli": "^7.0.0",
