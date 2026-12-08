@@ -1,0 +1,1507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<style>html{color-scheme:light}body{margin:0}</style>
+<title>Daily Spendings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #EDF0F3;
+  --surface: #FFFFFF;
+  --ink: #131E28;
+  --muted: #5A6A79;
+  --line: #D5DCE3;
+  --accent: #1F5FBF;
+  --accent-ink: #FFFFFF;
+  --good: #0F7A58;
+  --good-soft: #DDF1E9;
+  --bad: #BE3737;
+  --bad-soft: #F8E2E2;
+  --font-display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1419;
+    --surface: #151E25;
+    --ink: #E5ECF1;
+    --muted: #8FA1AF;
+    --line: #26323B;
+    --accent: #6FA8FF;
+    --accent-ink: #0B1218;
+    --good: #4FCBA2;
+    --good-soft: #14362D;
+    --bad: #FF8080;
+    --bad-soft: #3D1E21;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1419;
+  --surface: #151E25;
+  --ink: #E5ECF1;
+  --muted: #8FA1AF;
+  --line: #26323B;
+  --accent: #6FA8FF;
+  --accent-ink: #0B1218;
+  --good: #4FCBA2;
+  --good-soft: #14362D;
+  --bad: #FF8080;
+  --bad-soft: #3D1E21;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-top: calc(20px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body.kb { padding-bottom: calc(60vh + env(safe-area-inset-bottom, 0px)); }
+.wrap { max-width: 520px; margin: 0 auto; }
+.screen { display: flex; flex-direction: column; gap: 24px; }
+.label { font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+
+/* Hero */
+.hero { padding-top: 8px; }
+.hero h1 { margin: 0 0 6px; font-family: var(--font-display); font-size: 15px; font-weight: 700; letter-spacing: 0.01em; color: var(--muted); }
+.balance { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: 600; font-size: clamp(2.3rem, 12vw, 3.4rem); line-height: 1.05; letter-spacing: -0.02em; margin: 2px 0 8px; overflow-wrap: anywhere; }
+.balance.pos { color: var(--good); }
+.balance.neg { color: var(--bad); }
+.hero p { margin: 0; color: var(--muted); max-width: 44ch; }
+
+/* Top bar on sub-screens */
+.topbar { display: flex; align-items: center; gap: 12px; }
+.topbar h2 { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 700; }
+.back { background: transparent; border-color: var(--line); color: var(--ink); min-height: 44px; padding: 0 14px; }
+
+/* Home navigation */
+.nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nav-btn { background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-align: left; padding: 12px 14px; min-height: 66px; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; }
+.nav-btn .t { font-weight: 600; font-size: 15px; }
+.nav-btn .s { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 500; color: var(--muted); overflow-wrap: anywhere; }
+
+/* Stats (streak, monthly, commitments) */
+.streak { display: flex; flex-direction: column; gap: 8px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stat .v { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 20px; overflow-wrap: anywhere; }
+.stat .v.pos { color: var(--good); }
+.stat .v.neg { color: var(--bad); }
+.stats .empty { grid-column: 1 / -1; padding: 4px 0; }
+.stats .hint { grid-column: 1 / -1; margin: 0; }
+.cyc-list { display: flex; flex-direction: column; gap: 10px; }
+.cyc-row { background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-align: left; padding: 12px 14px; min-height: 64px; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; }
+.cyc-row .t { font-weight: 600; grid-column: 1; }
+.cyc-row .s { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 12.5px; font-weight: 500; color: var(--muted); grid-column: 1; }
+
+/* Daily allowance highlight */
+.daily { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+.daily .big { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: 600; font-size: clamp(2rem, 11vw, 2.8rem); line-height: 1.05; letter-spacing: -0.02em; color: var(--accent); overflow-wrap: anywhere; }
+.daily .hint { margin: 0; }
+
+/* Cards */
+.card, .today { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+.sec-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sec-head h2, .today-head h2 { margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+.today-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.today-left { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: 500; font-size: 14px; color: var(--muted); }
+.today-left.over { color: var(--bad); }
+.track { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.fill { height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width 0.25s ease; }
+.fill.over { background: var(--bad); }
+.meter-row { display: flex; justify-content: space-between; gap: 12px; font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); margin-top: -8px; }
+
+form, .fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field.full { grid-column: 1 / -1; }
+input[type="text"], input[type="number"], input[type="date"] {
+  width: 100%; min-width: 0; font: inherit; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 44px;
+}
+input.amt { font-family: var(--font-num); font-size: 18px; font-weight: 500; }
+textarea { width: 100%; font-family: var(--font-num); font-size: 12.5px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; resize: vertical; min-height: 96px; }
+input:focus-visible, textarea:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button { font: inherit; cursor: pointer; min-height: 44px; border-radius: 10px; border: 1px solid transparent; padding: 0 16px; font-weight: 600; }
+button:disabled { opacity: 0.35; cursor: default; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); grid-column: 1 / -1; }
+.btn-ghost { background: transparent; color: var(--accent); border-color: var(--line); }
+.btn-link { background: none; border: none; color: var(--muted); padding: 0 4px; min-height: 32px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.icon-btn { min-width: 44px; padding: 0; background: transparent; border-color: var(--line); color: var(--ink); font-size: 20px; line-height: 1; }
+.err { color: var(--bad); font-size: 13px; min-height: 18px; margin: -4px 0 0; grid-column: 1 / -1; }
+.quiet-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+.row > button { flex: 1 1 90px; }
+
+.items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.item .name { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--ink); }
+.item .name.none { color: var(--muted); }
+.item .amount { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: 500; }
+.item .idx { font-family: var(--font-num); color: var(--muted); min-width: 22px; }
+.x { min-height: 36px; min-width: 36px; padding: 0; background: none; border: none; color: var(--muted); font-size: 18px; line-height: 1; }
+.x.pen { display: inline-flex; align-items: center; justify-content: center; }
+.item.edit { flex-wrap: wrap; }
+.item.edit .edit-name { flex: 1 1 100%; }
+.item.edit .edit-amt { flex: 1 1 110px; }
+
+/* Month nav */
+.month-nav { display: flex; align-items: center; gap: 8px; }
+.m-label { font-weight: 600; font-size: 14px; min-width: 150px; text-align: center; }
+
+/* History */
+.hint { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+.days { border-top: 1px solid var(--line); }
+details.day { border-bottom: 1px solid var(--line); }
+details.day > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 12px 0; }
+details.day > summary::-webkit-details-marker { display: none; }
+.d-date { font-weight: 600; }
+.d-sub { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 12.5px; color: var(--muted); grid-column: 1; }
+.chip { grid-column: 2; grid-row: 1 / span 2; font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 13.5px; padding: 4px 10px; border-radius: 99px; }
+.chip.pos { background: var(--good-soft); color: var(--good); }
+.chip.neg { background: var(--bad-soft); color: var(--bad); }
+.chip.zero { background: var(--line); color: var(--muted); }
+.day-body { padding: 0 0 12px; }
+.empty { color: var(--muted); padding: 16px 0; margin: 0; }
+
+/* Backup + reset */
+.backup { display: flex; flex-direction: column; gap: 10px; }
+.backup .hint { margin: 0; }
+.reset { display: flex; flex-direction: column; gap: 12px; }
+.btn-danger { background: transparent; color: var(--bad); border-color: var(--bad); }
+.btn-danger.solid { background: var(--bad); color: var(--accent-ink); }
+.confirm-box { background: var(--bad-soft); border: 1px solid var(--bad); border-radius: 12px; padding: 14px; }
+.confirm-box p { margin: 0 0 12px; }
+.confirm-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.panel { background: var(--bg); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.panel .row > button { flex: 1 1 120px; }
+.foot { color: var(--muted); font-size: 12.5px; }
+#toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: calc(100vw - 32px); z-index: 20; }
+.fgrid > .span { grid-column: 1 / -1; }
+.adprev { white-space: pre-line; font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.adprev:empty { display: none; }
+@media (max-width: 380px) { form, .fgrid { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== MAIN SCREEN ===== -->
+  <main class="screen" id="scr-home" data-screen="home">
+    <header class="hero">
+      <h1>Daily Spendings</h1>
+      <div class="label">Saved balance</div>
+      <div class="balance" id="balance" aria-live="polite">RM 0.00</div>
+      <p id="balanceNote">Every day you spend less than your limit, the difference is added here. Spend more, and it is deducted.</p>
+    </header>
+
+    <section class="today" aria-labelledby="todayTitle">
+      <div class="today-head">
+        <h2 id="todayTitle">Today</h2>
+        <span class="today-left" id="todayLeft"></span>
+      </div>
+      <div>
+        <div class="track" role="progressbar" aria-label="Today's spending against the limit" id="track"><div class="fill" id="fill"></div></div>
+      </div>
+      <div class="meter-row"><span id="spentTxt">Spent RM 0.00</span><span id="limitTxt">Limit RM 35.00</span></div>
+      <p class="hint" id="cycleHint" style="margin:-6px 0 0" hidden></p>
+
+      <form id="addForm" autocomplete="off" novalidate>
+        <div class="field">
+          <label class="label" for="amt">Amount (RM)</label>
+          <input class="amt" id="amt" type="text" inputmode="decimal" placeholder="0.00">
+        </div>
+        <div class="field">
+          <label class="label" for="note">What for</label>
+          <input id="note" type="text" placeholder="Lunch" maxlength="60">
+        </div>
+        <div class="field full">
+          <label class="label" for="dt">Date</label>
+          <input id="dt" type="date">
+        </div>
+        <p class="err" id="err" role="alert"></p>
+        <button class="btn-primary" type="submit">Add spending</button>
+      </form>
+
+      <ul class="items" id="todayItems"></ul>
+    </section>
+
+    <nav class="nav" aria-label="Menu">
+      <button class="nav-btn" type="button" data-go="sejarah"><span class="t">History</span><span class="s" id="navSubHist"></span></button>
+      <button class="nav-btn" type="button" data-go="ringkasan"><span class="t">Cycle summary</span><span class="s" id="navSubSum"></span></button>
+      <button class="nav-btn" type="button" data-go="komitmen"><span class="t">Monthly commitments</span><span class="s" id="navSubCm"></span></button>
+      <button class="nav-btn" type="button" data-go="tetapan"><span class="t">Settings</span><span class="s" id="navSubSet"></span></button>
+    </nav>
+  </main>
+
+  <!-- ===== HISTORY ===== -->
+  <section class="screen" id="scr-sejarah" data-screen="sejarah" hidden>
+    <div class="topbar">
+      <button class="back" type="button" data-back="1" aria-label="Back">‹ Back</button>
+      <h2 id="histTitle">History</h2>
+    </div>
+    <div class="cyc-list" id="histList"></div>
+    <div id="histDetail" hidden>
+      <div class="days" id="days"></div>
+    </div>
+  </section>
+
+  <!-- ===== CYCLE SUMMARY ===== -->
+  <section class="screen" id="scr-ringkasan" data-screen="ringkasan" hidden>
+    <div class="topbar">
+      <button class="back" type="button" data-back="1" aria-label="Back to the main screen">‹ Back</button>
+      <h2>Summary</h2>
+    </div>
+
+    <section class="card" aria-labelledby="monTitle">
+      <div class="sec-head">
+        <h2 id="monTitle">Cycle</h2>
+        <div class="month-nav">
+          <button class="icon-btn" type="button" id="monPrev" aria-label="Previous cycle">‹</button>
+          <span class="m-label" id="monLabel"></span>
+          <button class="icon-btn" type="button" id="monNext" aria-label="Next cycle">›</button>
+        </div>
+      </div>
+      <div class="stats" id="monStats"></div>
+    </section>
+  </section>
+
+  <!-- ===== MONTHLY COMMITMENTS ===== -->
+  <section class="screen" id="scr-komitmen" data-screen="komitmen" hidden>
+    <div class="topbar">
+      <button class="back" type="button" data-back="1" aria-label="Back to the main screen">‹ Back</button>
+      <h2>Monthly commitments</h2>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><span class="label">Total commitments</span><span class="v" id="cmTotal">RM 0.00</span></div>
+      <div class="stat"><span class="label">Left after paying</span><span class="v" id="cmLeft">—</span></div>
+    </div>
+
+    <section class="daily" aria-label="Daily limit">
+      <span class="label">Daily limit</span>
+      <span class="big" id="cmDaily">—</span>
+      <p class="hint" id="cmExplain"></p>
+    </section>
+
+    <section class="card" aria-labelledby="adTitle">
+      <div class="sec-head"><h2 id="adTitle">Advance</h2></div>
+      <p class="hint" style="margin:0">Borrow from the money left for the remaining days to cover a negative balance, or to start a cycle with some savings. Your daily limit is lowered from tomorrow until the next salary date. Today's limit does not change.</p>
+      <p class="hint" id="adOff" style="margin:0" hidden></p>
+      <div id="adBody" style="display:flex;flex-direction:column;gap:16px">
+        <div class="stats">
+          <div class="stat"><span class="label">Saved balance</span><span class="v" id="adBal">RM 0.00</span></div>
+          <div class="stat"><span class="label" id="adLeftLbl">Money left</span><span class="v" id="adLeft">RM 0.00</span></div>
+        </div>
+        <p class="hint" id="adNote" style="margin:0" hidden></p>
+        <button class="btn-ghost" type="button" id="adOpen">Borrow an advance</button>
+        <div class="fgrid" id="adPanel" hidden>
+          <div class="field full">
+            <label class="label" for="adAmt">Amount to borrow (RM)</label>
+            <input class="amt" id="adAmt" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off">
+          </div>
+          <button class="btn-ghost span" type="button" id="adFill" hidden></button>
+          <div class="adprev span" id="adPreview"></div>
+          <p class="err span" id="adWarn" hidden></p>
+          <button class="btn-primary" type="button" id="adConfirm" disabled>Confirm advance</button>
+          <button class="btn-ghost span" type="button" id="adClose">Close</button>
+        </div>
+        <div id="adListWrap" hidden>
+          <div class="label" style="margin-bottom:4px">Advances in this cycle</div>
+          <ul class="items" id="adList"></ul>
+        </div>
+        <div class="confirm-box" id="adCancelBox" role="alert" hidden>
+          <p id="adCancelMsg"></p>
+          <div class="confirm-actions">
+            <button class="btn-danger solid" type="button" id="adCancelYes">Yes, cancel it</button>
+            <button class="btn-ghost" type="button" id="adCancelNo">Never mind</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="salTitle">
+      <div class="sec-head"><h2 id="salTitle">Salary</h2></div>
+      <div class="fgrid">
+        <div class="field full">
+          <label class="label" for="salAmt">Monthly salary (RM)</label>
+          <input class="amt" id="salAmt" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off">
+        </div>
+        <div class="field">
+          <label class="label" for="salPay">Pay date</label>
+          <input id="salPay" type="date">
+        </div>
+        <div class="field">
+          <label class="label" for="salNext">Next salary</label>
+          <input id="salNext" type="date">
+        </div>
+        <button class="btn-primary" type="button" id="salSave">Save salary</button>
+      </div>
+      <p class="hint" style="margin:0">Spending starts the day after the pay date, and the next salary date is counted too. Use "Save salary" to correct the cycle that is running.</p>
+      <button class="btn-ghost" type="button" id="ncOpen" hidden>Start a new cycle</button>
+      <div class="panel" id="ncPanel" hidden>
+        <div class="label">New cycle</div>
+        <p class="hint" id="ncInfo" style="margin:0"></p>
+        <div class="fgrid">
+          <div class="field full">
+            <label class="label" for="ncAmt">Monthly salary (RM)</label>
+            <input class="amt" id="ncAmt" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off">
+          </div>
+          <div class="field">
+            <label class="label" for="ncPay">Pay date</label>
+            <input id="ncPay" type="date">
+          </div>
+          <div class="field">
+            <label class="label" for="ncNext">Next salary</label>
+            <input id="ncNext" type="date">
+          </div>
+        </div>
+        <p class="hint" id="ncPreview" style="margin:0"></p>
+        <div class="row">
+          <button class="btn-primary" type="button" id="ncGo">Start</button>
+          <button class="btn-ghost" type="button" id="ncCancel">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="cmTitle">
+      <div class="sec-head"><h2 id="cmTitle">Commitments</h2></div>
+      <p class="empty" id="cmEmpty" style="padding:0">No commitments yet. Add one below, for example rent or a loan.</p>
+      <ul class="items" id="cmList"></ul>
+      <form id="cmForm" autocomplete="off" novalidate>
+        <div class="field full">
+          <label class="label" for="cmName">Commitment name</label>
+          <input id="cmName" type="text" maxlength="40" placeholder="e.g. Home rent">
+        </div>
+        <div class="field full">
+          <label class="label" for="cmAmt">Amount (RM)</label>
+          <input class="amt" id="cmAmt" type="text" inputmode="decimal" placeholder="0.00">
+        </div>
+        <button class="btn-primary" type="submit">Add commitment</button>
+      </form>
+    </section>
+  </section>
+
+  <!-- ===== SETTINGS ===== -->
+  <section class="screen" id="scr-tetapan" data-screen="tetapan" hidden>
+    <div class="topbar">
+      <button class="back" type="button" data-back="1" aria-label="Back to the main screen">‹ Back</button>
+      <h2>Settings</h2>
+    </div>
+
+    <section class="card backup" aria-labelledby="bkTitle">
+      <div class="label" id="bkTitle">Data backup</div>
+      <p class="hint">Export saves all your data as text. Copy it and keep it somewhere safe, for example in Notes or in a message to yourself. To restore, paste the text into the box below and tap Import.</p>
+      <textarea id="dataBox" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Exported data appears here. Or paste data here to import."></textarea>
+      <div class="row">
+        <button class="btn-ghost" type="button" id="exportBtn">Export</button>
+        <button class="btn-ghost" type="button" id="copyBtn">Copy</button>
+        <button class="btn-ghost" type="button" id="importBtn">Import</button>
+      </div>
+      <div class="confirm-box" id="importConfirm" role="alert" hidden>
+        <p id="importMsg"></p>
+        <div class="confirm-actions">
+          <button class="btn-danger solid" type="button" id="importYes">Yes, replace data</button>
+          <button class="btn-ghost" type="button" id="importNo">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card reset" aria-label="Reset">
+      <button class="btn-danger" type="button" id="resetBtn">Reset all data</button>
+      <div class="confirm-box" id="resetConfirm" role="alert" hidden>
+        <p>All records, history, salary and commitments will be deleted and cannot be recovered. Continue?</p>
+        <div class="confirm-actions">
+          <button class="btn-danger solid" type="button" id="resetYes">Yes, delete everything</button>
+          <button class="btn-ghost" type="button" id="resetNo">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="foot" id="storeNote">Loading…</div>
+  </section>
+
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+(function () {
+  var DEFAULT_LIMIT = 35;            // only used when no salary cycle is active
+  var LS_KEY = "daily-spendings-v1";
+  var SCREENS = ["sejarah", "ringkasan", "komitmen", "tetapan"];
+  var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  var state = { limit: DEFAULT_LIMIT, days: {}, salary: null, commitments: [], advances: [], cycles: [], cycleLimit: null };
+  var openDays = {};
+  var editing = null;      // history/today item being edited
+  var editingC = null;     // commitment id being edited
+  var pendingAdv = null;   // advance id waiting for cancel confirmation
+  var viewCycle = null;    // cycle shown in Ringkasan
+  var histCycle = null;    // cycle opened in Sejarah (from the #sejarah/<id> address)
+  var pendingImport = null;
+  var toastTimer = null;
+
+  function $(id) { return document.getElementById(id); }
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function r2(x) { return Math.round(Number(x) * 100) / 100; }
+  function fmtDate(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function todayStr() { return fmtDate(new Date()); }
+  function addDays(s, n) { var p = s.split("-").map(Number); return fmtDate(new Date(p[0], p[1] - 1, p[2] + n)); }
+  function parseDate(s) { var p = s.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function daysBetween(a, b) {
+    var pa = a.split("-").map(Number), pb = b.split("-").map(Number);
+    return Math.round((Date.UTC(pb[0], pb[1] - 1, pb[2]) - Date.UTC(pa[0], pa[1] - 1, pa[2])) / 86400000);
+  }
+  function shortDate(s) {
+    try { return parseDate(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); }
+    catch (e) { return s; }
+  }
+  function shiftMonth(mk, n) { var p = mk.split("-").map(Number); var d = new Date(p[0], p[1] - 1 + n, 1); return d.getFullYear() + "-" + pad(d.getMonth() + 1); }
+  function monthLabel(mk) {
+    var p = mk.split("-").map(Number);
+    try { return new Date(p[0], p[1] - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" }); }
+    catch (e) { return mk; }
+  }
+  function sen(x) { return Math.round(Number(x) * 100); }
+  function money(s) { return "RM " + (Math.abs(s) / 100).toFixed(2); }
+  function signed(s) { return (s > 0 ? "+" : s < 0 ? "−" : "") + money(s); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function parseAmount(v) {
+    var n = parseFloat(String(v).replace(",", ".").replace(/[^0-9.]/g, ""));
+    return isFinite(n) ? n : NaN;
+  }
+  function h(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function dayLabel(s) {
+    var t = todayStr();
+    if (s === t) return "Today";
+    if (s === addDays(t, -1)) return "Yesterday";
+    try { return parseDate(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); }
+    catch (e) { return s; }
+  }
+  function sumSen(items) { var t = 0; for (var i = 0; i < items.length; i++) t += sen(items[i].a); return t; }
+  // how a day went: that day's limit minus what was spent (chips, streaks, Baki terkumpul)
+  function dayDelta(dy) { return sen(dy.limit) - sumSen(dy.items); }
+
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 4000);
+  }
+
+  /* ---------- salary cycle and daily allowance ---------- */
+  function totalCommitSen() {
+    var t = 0;
+    state.commitments.forEach(function (c) { t += sen(c.amount); });
+    return t;
+  }
+  // cycle = from the day AFTER payday up to and including the next salary date
+  function cycle() {
+    var s = state.salary;
+    if (!s || !(s.amount > 0) || !s.payDate || !s.nextDate) return null;
+    var start = addDays(s.payDate, 1), end = s.nextDate;
+    if (end < start) return null;
+    return { start: start, end: end, total: daysBetween(start, end) + 1 };
+  }
+  function poolSen() { return state.salary ? sen(state.salary.amount) - totalCommitSen() : 0; }
+  // daily limit (in sen) = (salary - commitments) / all days in the cycle, minus any Duit Pendahuluan
+  // spread over the days from the day it was taken to the last day of the cycle. Spending does not affect it.
+  function allowanceFor(date) {
+    var cyc = cycle();
+    if (!cyc || date < cyc.start || date > cyc.end) return null;
+    var lim = Math.max(0, Math.round(poolSen() / cyc.total));
+    state.advances.forEach(function (a) {
+      if (a.date < cyc.start || a.date > cyc.end || date < a.date) return;
+      var days = daysBetween(a.date, cyc.end) + 1, k = daysBetween(a.date, date), tot = sen(a.amount);
+      lim -= Math.floor(tot / days) + (k < tot % days ? 1 : 0);   // exact: the daily cuts add up to the full amount
+    });
+    return Math.max(0, lim);
+  }
+  // limit (in RM) to store on a day record: running cycle first, then a closed cycle, then the default
+  function limitFor(date) {
+    var a = allowanceFor(date);
+    if (a != null) return a / 100;
+    var cs = state.cycles || [];
+    for (var i = 0; i < cs.length; i++) {
+      if (date >= cs[i].start && date <= cs[i].end) return cs[i].limit;
+    }
+    return state.limit;
+  }
+  // close the running cycle on endDate. Days inside it keep the limit they already have (it can differ from day to day
+  // after a Duit Pendahuluan); days after its last day up to the new payday get its last-day limit.
+  function archiveCycle(oldCyc, endDate) {
+    var lim = state.cycleLimit != null ? state.cycleLimit : (allowanceFor(oldCyc.end) || 0) / 100;
+    var end = endDate >= oldCyc.start ? endDate : oldCyc.start;
+    fillCycleDays();
+    Object.keys(state.days).forEach(function (d) {
+      if (d > oldCyc.end && d <= end) state.days[d].limit = lim;
+    });
+    var tNow = todayStr();
+    for (var d2 = addDays(oldCyc.end, 1); d2 <= end && d2 <= tNow; d2 = addDays(d2, 1)) {
+      if (!state.days[d2]) state.days[d2] = { limit: lim, items: [] };
+    }
+    state.cycles = (state.cycles || []).filter(function (c) { return c.start !== oldCyc.start; });
+    state.cycles.push({ start: oldCyc.start, end: end, limit: lim });
+  }
+  // returns an error message, or null when the new cycle was started
+  function startNewCycle(a, pay, next) {
+    var oldCyc = cycle();
+    if (!oldCyc) return "There is no cycle to close.";
+    if (!(a > 0) || a >= 1000000000) return "Enter a monthly salary above RM 0.";
+    if (!pay) return "Choose the pay date.";
+    if (!next) return "Choose the next salary date.";
+    if (pay < oldCyc.start) return "The pay date can't be before the old cycle started (" + shortDate(oldCyc.start) + ").";
+    if (next <= pay) return "The next salary date must be after the pay date.";
+    archiveCycle(oldCyc, pay);
+    state.salary = { amount: r2(a), payDate: pay, nextDate: next };
+    state.cycleLimit = null;
+    saveLocal(); render();
+    return null;
+  }
+  // Baki terkumpul = every recorded day's (limit - spent) + every advance taken
+  function totalBalSen() {
+    var b = 0;
+    Object.keys(state.days).forEach(function (d) { b += dayDelta(state.days[d]); });
+    state.advances.forEach(function (a) { b += sen(a.amount); });
+    return b;
+  }
+  // numbers for the Duit Pendahuluan card (null when no salary cycle is running)
+  function advInfo() {
+    var cyc = cycle(), t = todayStr();
+    if (!cyc || t > cyc.end) return null;
+    var eff = addDays(t, 1);                       // the new limit starts tomorrow, so today's numbers stay put
+    if (eff < cyc.start) eff = cyc.start;
+    var R = eff > cyc.end ? 0 : daysBetween(eff, cyc.end) + 1, remaining = 0;
+    for (var i = 0; i < R; i++) remaining += allowanceFor(addDays(eff, i));
+    return { cyc: cyc, eff: eff, R: R, remaining: remaining, bal: totalBalSen() };
+  }
+  function addAdvance(amountRM) {
+    var info = advInfo();
+    if (!info) return false;
+    var xs = sen(amountRM);
+    if (!(xs > 0) || xs > info.remaining) return false;
+    state.advances.push({ id: uid(), date: info.eff, amount: xs / 100 });
+    saveLocal();
+    return true;
+  }
+  function plusMonth(s) {
+    var p = s.split("-").map(Number);
+    var last = new Date(p[0], p[1] + 1, 0).getDate();
+    return fmtDate(new Date(p[0], p[1], Math.min(p[2], last)));
+  }
+
+  /* ---------- cycles (Sejarah and Ringkasan browse by cycle) ---------- */
+  function cycleLabel(c) {
+    if (c.id === "none") return "Outside any cycle";
+    return shortDate(c.start) + " – " + shortDate(c.end) + " " + c.end.slice(0, 4);
+  }
+  // running cycle + closed cycles, newest first, and which recorded days belong to each.
+  // Days that fall in no cycle go into an extra "Outside any cycle" group at the end.
+  function groupDays() {
+    var list = [], cyc = cycle();
+    if (cyc) list.push({ id: "cur", start: cyc.start, end: cyc.end, running: true });
+    (state.cycles || []).forEach(function (c) {
+      if (c && c.start && c.end) list.push({ id: "c" + c.start, start: c.start, end: c.end, running: false });
+    });
+    list.sort(function (a, b) { return a.start < b.start ? 1 : a.start > b.start ? -1 : 0; });
+    var groups = {}, none = [];
+    list.forEach(function (c) { groups[c.id] = []; });
+    Object.keys(state.days).sort().forEach(function (d) {
+      for (var i = 0; i < list.length; i++) {
+        if (d >= list[i].start && d <= list[i].end) { groups[list[i].id].push(d); return; }
+      }
+      none.push(d);
+    });
+    if (none.length) { list.push({ id: "none", start: null, end: null, running: false }); groups.none = none; }
+    return { list: list, groups: groups };
+  }
+  function cycleStats(c, dates) {
+    var n = dates.length, spent = 0, net = 0, ok = 0;
+    dates.forEach(function (d) {
+      var dy = state.days[d], dl = dayDelta(dy);
+      spent += sumSen(dy.items); net += dl;
+      if (dl >= 0) ok++;
+    });
+    if (c.start) state.advances.forEach(function (a) { if (a.date >= c.start && a.date <= c.end) net += sen(a.amount); });
+    return { n: n, spent: spent, net: net, ok: ok };
+  }
+  // every day of the running cycle up to today counts. A day with no spending is a day with its whole limit saved.
+  function fillCycleDays() {
+    var cyc = cycle(), t = todayStr();
+    if (!cyc || t < cyc.start) return false;
+    var last = t < cyc.end ? t : cyc.end;
+    var from = cyc.start;
+    if (daysBetween(from, last) > 120) from = addDays(last, -120);
+    var changed = false;
+    for (var d = from; d <= last; d = addDays(d, 1)) {
+      if (!state.days[d]) { state.days[d] = { limit: allowanceFor(d) / 100, items: [] }; changed = true; }
+    }
+    return changed;
+  }
+
+  /* ---------- screens (home + sub-screens via #hash so the phone's back button works) ---------- */
+  function hashParts() { return location.hash.replace("#", "").split("/"); }
+  function currentScreen() {
+    var s = hashParts()[0];
+    return SCREENS.indexOf(s) >= 0 ? s : "home";
+  }
+  function fillSalaryForm() {
+    var s = state.salary;
+    $("salAmt").value = s ? r2(s.amount).toFixed(2) : "";
+    $("salPay").value = s ? s.payDate : "";
+    $("salNext").value = s ? s.nextDate : "";
+  }
+  function route() {
+    var cur = currentScreen();
+    var all = document.querySelectorAll(".screen");
+    for (var i = 0; i < all.length; i++) all[i].hidden = all[i].dataset.screen !== cur;
+    histCycle = cur === "sejarah" && hashParts()[1] ? hashParts()[1] : null;
+    editing = null; editingC = null; pendingAdv = null; pendingImport = null;
+    $("adPanel").hidden = true; $("adCancelBox").hidden = true; $("adAmt").value = "";
+    $("importConfirm").hidden = true;
+    $("resetConfirm").hidden = true;
+    $("resetBtn").hidden = false;
+    fillSalaryForm();
+    $("ncPanel").hidden = true;
+    render();
+    window.scrollTo(0, 0);
+  }
+  function go(path) { if (SCREENS.indexOf(path.split("/")[0]) >= 0) location.hash = path; }
+  function goBack() {
+    if (!location.hash) return;
+    var before = location.hash;
+    history.back();
+    setTimeout(function () {
+      if (location.hash === before) {            // the browser had nowhere to go back to
+        var parent = before.indexOf("/") > 0 ? before.slice(0, before.indexOf("/")) : "";
+        history.replaceState(null, "", location.pathname + location.search + parent);
+        route();
+      }
+    }, 250);
+  }
+
+  /* ---------- data cleaning (used for load and import) ---------- */
+  function sanitize(v) {
+    if (!v || typeof v !== "object" || !v.days || typeof v.days !== "object") return null;
+    var limit = Number(v.limit);
+    if (!(limit > 0) || limit >= 1000000) limit = DEFAULT_LIMIT;
+    limit = r2(limit);
+    var days = {};
+    Object.keys(v.days).forEach(function (d) {
+      if (!DATE_RE.test(d)) return;
+      var dy = v.days[d];
+      if (!dy || !Array.isArray(dy.items)) return;
+      var dl = Number(dy.limit);
+      if (!(dl >= 0) || dl >= 1000000) dl = limit;
+      var out = { limit: r2(dl), items: [] };
+      dy.items.forEach(function (it) {
+        if (!it) return;
+        var a = Number(it.a);
+        if (!(a > 0) || a >= 1000000) return;
+        out.items.push({ id: String(it.id || uid()), a: r2(a), n: String(it.n || "").slice(0, 60) });
+      });
+      days[d] = out;
+    });
+    var salary = null;
+    if (v.salary && typeof v.salary === "object") {
+      var sa = Number(v.salary.amount);
+      if (sa > 0 && sa < 1000000000 && DATE_RE.test(String(v.salary.payDate)) && DATE_RE.test(String(v.salary.nextDate))) {
+        salary = { amount: r2(sa), payDate: String(v.salary.payDate), nextDate: String(v.salary.nextDate) };
+      }
+    }
+    var commitments = [];
+    if (Array.isArray(v.commitments)) {
+      v.commitments.forEach(function (c) {
+        if (!c) return;
+        var a = Number(c.amount);
+        if (!(a > 0) || a >= 1000000000) return;
+        commitments.push({ id: String(c.id || uid()), name: String(c.name || "").slice(0, 40), amount: r2(a) });
+      });
+    }
+    var cycles = [];
+    if (Array.isArray(v.cycles)) {
+      v.cycles.forEach(function (c) {
+        if (!c || !DATE_RE.test(String(c.start)) || !DATE_RE.test(String(c.end)) || String(c.end) < String(c.start)) return;
+        var l = Number(c.limit);
+        if (!(l >= 0) || l >= 1000000) return;
+        cycles.push({ start: String(c.start), end: String(c.end), limit: r2(l) });
+      });
+    }
+    var cl = Number(v.cycleLimit);
+    var cycleLimit = (v.cycleLimit != null && cl >= 0 && cl < 1000000) ? r2(cl) : null;
+    var advances = [];
+    if (Array.isArray(v.advances)) {
+      v.advances.forEach(function (a) {
+        if (!a || !DATE_RE.test(String(a.date))) return;
+        var am = Number(a.amount);
+        if (!(am > 0) || am >= 1000000000) return;
+        advances.push({ id: String(a.id || uid()), date: String(a.date), amount: r2(am) });
+      });
+    }
+    return { limit: limit, days: days, salary: salary, commitments: commitments, advances: advances, cycles: cycles, cycleLimit: cycleLimit };
+  }
+
+  /* ---------- persistence ---------- */
+  function saveLocal() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+    catch (e) { toast("Couldn't save data on the phone."); }
+  }
+  function loadLocal() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (raw) { var s = sanitize(JSON.parse(raw)); if (s) state = s; }
+    } catch (e) {}
+  }
+  function setDay(date, day) {
+    if (day) state.days[date] = day; else delete state.days[date];
+    saveLocal(); render();
+  }
+  function mk(limit, items) { return { limit: limit, items: items }; }
+
+  /* ---------- expense actions ---------- */
+  function addItem(date, amount, note) {
+    var cur = state.days[date];
+    var items = (cur ? cur.items.slice() : []);
+    items.push({ id: uid(), a: r2(amount), n: note });
+    setDay(date, mk(cur ? cur.limit : limitFor(date), items));
+  }
+  function removeItem(date, id) {
+    var cur = state.days[date]; if (!cur) return;
+    setDay(date, mk(cur.limit, cur.items.filter(function (it) { return it.id !== id; })));
+  }
+  function updateItem(date, id, amount, note) {
+    var cur = state.days[date]; if (!cur) return;
+    var items = cur.items.map(function (it) {
+      return it.id === id ? { id: it.id, a: r2(amount), n: note } : it;
+    });
+    setDay(date, mk(cur.limit, items));
+  }
+  function saveEdit(b) {
+    var li = b.closest("li");
+    var amtEl = li.querySelector(".edit-amt");
+    var a = parseAmount(amtEl.value);
+    if (!(a > 0) || a >= 1000000) { toast("Enter an amount above RM 0."); amtEl.focus(); return; }
+    var note = li.querySelector(".edit-name").value.trim();
+    editing = null;
+    updateItem(b.dataset.date, b.dataset.save, a, note);
+  }
+  function resetAll() {
+    state = { limit: DEFAULT_LIMIT, days: {}, salary: null, commitments: [], advances: [], cycles: [], cycleLimit: null };
+    openDays = {}; editing = null; editingC = null; pendingAdv = null; pendingImport = null; viewCycle = null;
+    try { localStorage.removeItem(LS_KEY); } catch (e) {}
+    $("days").textContent = "";
+    $("dataBox").value = "";
+    $("importConfirm").hidden = true;
+    $("resetConfirm").hidden = true;
+    $("resetBtn").hidden = false;
+    fillSalaryForm();
+    $("ncPanel").hidden = true;
+    render();
+    toast("All data deleted. Fresh start.");
+  }
+
+  /* ---------- commitment actions ---------- */
+  function saveCommitEdit(b) {
+    var li = b.closest("li");
+    var nameEl = li.querySelector(".ce-name");
+    var amtEl = li.querySelector(".ce-amt");
+    var name = nameEl.value.trim();
+    var a = parseAmount(amtEl.value);
+    if (!name) { toast("Enter a commitment name."); nameEl.focus(); return; }
+    if (!(a > 0) || a >= 1000000000) { toast("Enter an amount above RM 0."); amtEl.focus(); return; }
+    var id = b.dataset.csave;
+    state.commitments = state.commitments.map(function (c) {
+      return c.id === id ? { id: c.id, name: name.slice(0, 40), amount: r2(a) } : c;
+    });
+    editingC = null;
+    saveLocal(); render();
+  }
+
+  /* ---------- render ---------- */
+  var PEN_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+
+  function itemList(ul, date, day, editable) {
+    ul.textContent = "";
+    day.items.forEach(function (it) {
+      var isEdit = editable && editing && editing.date === date && editing.id === it.id;
+      var li = h("li", isEdit ? "item edit" : "item");
+      if (isEdit) {
+        var nm = h("input", "edit-name");
+        nm.type = "text"; nm.maxLength = 60; nm.value = it.n || "";
+        nm.placeholder = "What for"; nm.setAttribute("aria-label", "Spending name");
+        var am = h("input", "amt edit-amt");
+        am.type = "text"; am.inputMode = "decimal";
+        am.value = r2(it.a).toFixed(2);
+        am.setAttribute("aria-label", "Amount (RM)");
+        var ok = h("button", "btn-primary", "Save");
+        ok.type = "button"; ok.dataset.save = it.id; ok.dataset.date = date;
+        var no = h("button", "btn-ghost", "Cancel");
+        no.type = "button"; no.dataset.cancel = "1";
+        li.appendChild(nm); li.appendChild(am); li.appendChild(ok); li.appendChild(no);
+      } else {
+        li.appendChild(h("span", it.n ? "name" : "name none", it.n || "No note"));
+        li.appendChild(h("span", "amount", money(sen(it.a))));
+        if (editable) {
+          var pen = h("button", "x pen");
+          pen.type = "button"; pen.innerHTML = PEN_SVG;
+          pen.setAttribute("aria-label", "Edit " + (it.n || "spending") + " " + money(sen(it.a)));
+          pen.dataset.edit = it.id; pen.dataset.date = date;
+          li.appendChild(pen);
+        }
+        var b = h("button", "x", "×");
+        b.type = "button";
+        b.setAttribute("aria-label", "Delete " + (it.n || "spending") + " " + money(sen(it.a)));
+        b.dataset.del = it.id; b.dataset.date = date;
+        li.appendChild(b);
+      }
+      ul.appendChild(li);
+    });
+  }
+
+  function renderCommit() {
+    var t = todayStr();
+    var cyc = cycle();
+    var totalC = totalCommitSen();
+    $("cmTotal").textContent = money(totalC);
+
+    $("ncOpen").hidden = !cyc || !$("ncPanel").hidden;
+    var leftEl = $("cmLeft"), dailyEl = $("cmDaily"), ex = $("cmExplain");
+    var s = state.salary;
+    if (!s) {
+      leftEl.textContent = "—"; leftEl.className = "v";
+      dailyEl.textContent = "—";
+      ex.textContent = "Enter your salary and dates below to work out your daily limit.";
+    } else {
+      var pool = sen(s.amount) - totalC;
+      leftEl.textContent = (pool < 0 ? "−" : "") + money(pool);
+      leftEl.className = "v" + (pool < 0 ? " neg" : "");
+      if (!cyc) {
+        dailyEl.textContent = "—";
+        ex.textContent = "The next salary date must be after the pay date.";
+      } else if (t > cyc.end) {
+        dailyEl.textContent = "—";
+        ex.textContent = "The next salary date (" + shortDate(cyc.end) + ") has passed. Tap Start a new cycle below.";
+      } else {
+        var nowLim = allowanceFor(t < cyc.start ? cyc.start : t);
+        var baseLim = Math.max(0, Math.round(pool / cyc.total));
+        dailyEl.textContent = money(nowLim);
+        if (pool <= 0) {
+          ex.textContent = "Your commitments equal or exceed your salary, so there is nothing left for a daily limit.";
+        } else {
+          ex.textContent = money(pool) + " ÷ " + cyc.total + " days (" + shortDate(cyc.start) + " – " + shortDate(cyc.end) + ")."
+            + (baseLim - nowLim > 0 ? " Minus advance " + money(baseLim - nowLim) + " a day." : "")
+            + (t < cyc.start ? " Starts " + shortDate(cyc.start) + "." : " Changes when your salary or commitments change, and earlier days in this cycle are recalculated too.");
+        }
+      }
+    }
+
+    // commitment list
+    var ul = $("cmList");
+    ul.textContent = "";
+    $("cmEmpty").hidden = state.commitments.length > 0;
+    state.commitments.forEach(function (c, i) {
+      var isEdit = editingC === c.id;
+      var li = h("li", isEdit ? "item edit" : "item");
+      if (isEdit) {
+        var nm = h("input", "ce-name edit-name");
+        nm.type = "text"; nm.maxLength = 40; nm.value = c.name;
+        nm.setAttribute("aria-label", "Commitment name");
+        var am = h("input", "amt ce-amt edit-amt");
+        am.type = "text"; am.inputMode = "decimal"; am.value = r2(c.amount).toFixed(2);
+        am.setAttribute("aria-label", "Amount (RM)");
+        var ok = h("button", "btn-primary", "Save");
+        ok.type = "button"; ok.dataset.csave = c.id;
+        var no = h("button", "btn-ghost", "Cancel");
+        no.type = "button"; no.dataset.ccancel = "1";
+        li.appendChild(nm); li.appendChild(am); li.appendChild(ok); li.appendChild(no);
+      } else {
+        li.appendChild(h("span", "idx", (i + 1) + "."));
+        li.appendChild(h("span", "name", c.name || "Unnamed"));
+        li.appendChild(h("span", "amount", money(sen(c.amount))));
+        var pen = h("button", "x pen");
+        pen.type = "button"; pen.innerHTML = PEN_SVG;
+        pen.setAttribute("aria-label", "Edit " + c.name);
+        pen.dataset.cedit = c.id;
+        li.appendChild(pen);
+        var del = h("button", "x", "×");
+        del.type = "button";
+        del.setAttribute("aria-label", "Delete " + c.name);
+        del.dataset.cdel = c.id;
+        li.appendChild(del);
+      }
+      ul.appendChild(li);
+    });
+  }
+
+  function renderAdvance() {
+    var info = advInfo();
+    var off = $("adOff"), body = $("adBody");
+    if (!info) {
+      body.hidden = true; off.hidden = false;
+      off.textContent = !state.salary
+        ? "Set your salary and pay dates below first to use this."
+        : "No cycle is running. Start a new cycle below to use this.";
+      return;
+    }
+    off.hidden = true; body.hidden = false;
+    var balEl = $("adBal");
+    balEl.textContent = signed(info.bal);
+    balEl.className = "v" + (info.bal > 0 ? " pos" : info.bal < 0 ? " neg" : "");
+    $("adLeftLbl").textContent = "Money left (" + info.R + " days, from tomorrow)";
+    $("adLeft").textContent = money(info.remaining);
+
+    var note = $("adNote"), fill = $("adFill");
+    fill.hidden = true; note.hidden = true;
+    var need = info.bal < 0 ? -info.bal : 0;
+    if (info.remaining <= 0) {
+      note.hidden = false;
+      note.textContent = need > 0
+        ? "Negative balance " + money(need) + " can't be covered because there is no money left until the next salary. You will need to add outside money."
+        : "No money left to borrow. Today is the last day of the cycle, or all the money has already been allocated.";
+    } else if (need > 0) {
+      fill.hidden = false;
+      if (need <= info.remaining) {
+        fill.textContent = "Clear the negative balance (" + money(need) + ")";
+        fill.dataset.fill = String(need);
+      } else {
+        fill.textContent = "Borrow everything (" + money(info.remaining) + ")";
+        fill.dataset.fill = String(info.remaining);
+        note.hidden = false;
+        note.textContent = "Negative balance " + money(need) + " can't be fully covered. The money left is only " + money(info.remaining)
+          + ", so it is still short by " + money(need - info.remaining) + ". You will need to add outside money for the rest.";
+      }
+    }
+    $("adOpen").disabled = info.remaining <= 0;
+
+    // advances taken in this cycle
+    var list = $("adList");
+    list.textContent = "";
+    var mine = state.advances.filter(function (a) { return a.date >= info.cyc.start && a.date <= info.cyc.end; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    $("adListWrap").hidden = mine.length === 0;
+    mine.forEach(function (a) {
+      var days = daysBetween(a.date, info.cyc.end) + 1;
+      var li = h("li", "item");
+      li.appendChild(h("span", "name", shortDate(a.date) + " · −" + money(Math.round(sen(a.amount) / days)) + " a day"));
+      li.appendChild(h("span", "amount", money(sen(a.amount))));
+      var del = h("button", "x", "×");
+      del.type = "button";
+      del.setAttribute("aria-label", "Cancel advance " + money(sen(a.amount)));
+      del.dataset.adel = a.id;
+      li.appendChild(del);
+      list.appendChild(li);
+    });
+    var pend = pendingAdv ? state.advances.filter(function (a) { return a.id === pendingAdv; })[0] : null;
+    $("adCancelBox").hidden = !pend;
+    if (pend) $("adCancelMsg").textContent = "Cancel the advance of " + money(sen(pend.amount)) + " (" + shortDate(pend.date) + ")? Your saved balance goes down by " + money(sen(pend.amount)) + " and the daily limit goes back up.";
+    if (!$("adPanel").hidden) renderAdvPreview();
+  }
+  function renderAdvPreview() {
+    var info = advInfo();
+    var pv = $("adPreview"), warn = $("adWarn"), btn = $("adConfirm");
+    warn.hidden = true; pv.textContent = ""; btn.disabled = true;
+    if (!info) return;
+    var x = parseAmount($("adAmt").value);
+    if (!(x > 0)) return;
+    var xs = sen(x);
+    if (xs > info.remaining) {
+      warn.hidden = false;
+      warn.textContent = "That is more than the money left (" + money(info.remaining) + ").";
+      return;
+    }
+    var curDaily = Math.round(info.remaining / info.R);
+    var newDaily = Math.round((info.remaining - xs) / info.R);
+    pv.textContent = "Saved balance: " + signed(info.bal) + " → " + signed(info.bal + xs)
+      + "\nDaily limit from tomorrow (" + info.R + " days): " + money(curDaily) + " → " + money(newDaily);
+    if (newDaily === 0) { warn.hidden = false; warn.textContent = "Your daily limit becomes RM 0.00. You can't spend anything until the next salary if you want to stay within the limit. You can still go ahead."; }
+    else if (newDaily < 1000) { warn.hidden = false; warn.textContent = "Careful: your daily limit becomes low (" + money(newDaily) + "). You can still go ahead."; }
+    btn.disabled = false;
+  }
+
+  function renderSummary() {
+    var gd = groupDays(), list = gd.list;
+    var prev = $("monPrev"), next = $("monNext"), lab = $("monLabel"), box = $("monStats");
+    box.textContent = "";
+    if (!list.length) {
+      lab.textContent = "—"; prev.disabled = true; next.disabled = true;
+      box.appendChild(h("p", "empty", "No cycles yet. Set your salary in Monthly commitments."));
+      return;
+    }
+    var idx = -1;
+    list.forEach(function (c, i) { if (c.id === viewCycle) idx = i; });
+    if (idx < 0) { idx = 0; list.forEach(function (c, i) { if (c.running && idx === 0) idx = i; }); }
+    var c = list[idx];
+    viewCycle = c.id;
+    lab.textContent = cycleLabel(c);
+    prev.disabled = idx >= list.length - 1;     // older
+    next.disabled = idx <= 0;                    // newer
+    var st = cycleStats(c, gd.groups[c.id]);
+    function stat(label, value, cls) {
+      var el = h("div", "stat");
+      el.appendChild(h("span", "label", label));
+      el.appendChild(h("span", "v" + (cls ? " " + cls : ""), value));
+      box.appendChild(el);
+    }
+    if (!st.n) { box.appendChild(h("p", "empty", "No records for this cycle.")); return; }
+    stat("Total spent", money(st.spent));
+    stat("Net saved", signed(st.net), st.net > 0 ? "pos" : st.net < 0 ? "neg" : "");
+    stat("Daily average", money(Math.round(st.spent / st.n)));
+    stat("Days within limit", st.ok + " / " + st.n);
+    if (c.running) box.appendChild(h("p", "hint", "Current cycle, not finished yet."));
+  }
+  function shiftCycle(dir) {            // dir +1 = older, -1 = newer
+    var list = groupDays().list, idx = -1;
+    list.forEach(function (c, i) { if (c.id === viewCycle) idx = i; });
+    var to = idx + dir;
+    if (idx >= 0 && to >= 0 && to < list.length) { viewCycle = list[to].id; renderSummary(); }
+  }
+
+  function renderHistory(gd) {
+    var listEl = $("histList"), detail = $("histDetail"), title = $("histTitle");
+    var c = null;
+    gd.list.forEach(function (x) { if (x.id === histCycle) c = x; });
+    if (!c) histCycle = null;
+    listEl.hidden = !!c; detail.hidden = !c;
+    title.textContent = c ? cycleLabel(c) : "History";
+
+    if (!c) {                                         // level 1: pick a cycle
+      listEl.textContent = "";
+      if (!gd.list.length) {
+        listEl.appendChild(h("p", "empty", "No records yet. Set your salary in Monthly commitments, and every day in the cycle is counted automatically."));
+        return;
+      }
+      gd.list.forEach(function (x) {
+        var st = cycleStats(x, gd.groups[x.id]);
+        var b = h("button", "cyc-row");
+        b.type = "button"; b.dataset.go = "sejarah/" + x.id;
+        b.appendChild(h("span", "t", cycleLabel(x)));
+        b.appendChild(h("span", "s", st.n + (st.n === 1 ? " day" : " days") + (x.running ? " · current" : "")));
+        b.appendChild(h("span", "chip " + (st.net > 0 ? "pos" : st.net < 0 ? "neg" : "zero"), signed(st.net)));
+        listEl.appendChild(b);
+      });
+      return;
+    }
+
+    var wrap = $("days");                             // level 2: the days of that cycle
+    wrap.textContent = "";
+    var dates = gd.groups[c.id].slice().reverse();
+    if (!dates.length) { wrap.appendChild(h("p", "empty", "No records in this cycle.")); return; }
+    dates.forEach(function (d) {
+      var dy = state.days[d];
+      var sp = sumSen(dy.items);
+      var delta = sen(dy.limit) - sp;
+      var det = h("details", "day");
+      det.dataset.date = d;
+      if (openDays[d]) det.open = true;
+      var sm = h("summary");
+      sm.appendChild(h("span", "d-date", dayLabel(d)));
+      sm.appendChild(h("span", "d-sub", money(sp) + " / " + money(sen(dy.limit))));
+      sm.appendChild(h("span", "chip " + (delta > 0 ? "pos" : delta < 0 ? "neg" : "zero"), signed(delta)));
+      det.appendChild(sm);
+      var body = h("div", "day-body");
+      if (dy.items.length) { var ul = h("ul", "items"); itemList(ul, d, dy, true); body.appendChild(ul); }
+      else body.appendChild(h("p", "hint", "No spending on this day."));
+      var inCycle = c.id !== "none";
+      var del = h("button", "btn-link", inCycle ? "Clear this day's spending" : "Delete this day's record");
+      del.type = "button"; del.dataset.delday = d;
+      if (inCycle) del.dataset.keep = "1";            // a day inside a cycle always counts, so it is emptied, not removed
+      body.appendChild(del);
+      det.appendChild(body);
+      wrap.appendChild(det);
+    });
+  }
+
+  function render() {
+    // remember which history days are open before redrawing
+    var openEls = document.querySelectorAll("#days details.day");
+    if (openEls.length) {
+      openDays = {};
+      for (var k = 0; k < openEls.length; k++) {
+        if (openEls[k].open) openDays[openEls[k].dataset.date] = true;
+      }
+    }
+
+    var t = todayStr();
+
+    // while a salary cycle is running, every recorded day in it uses the current daily limit.
+    // Once the cycle is over, its days stay as they were.
+    var cycNow = cycle();
+    var changed = fillCycleDays();                       // days with no spending still count
+    if (cycNow && t <= cycNow.end) {
+      var endLim = allowanceFor(cycNow.end) / 100;     // limit on the cycle's last day
+      if (state.cycleLimit !== endLim) { state.cycleLimit = endLim; changed = true; }
+      Object.keys(state.days).forEach(function (d) {
+        if (d < cycNow.start || d > cycNow.end) return;
+        var lim = allowanceFor(d) / 100;
+        if (state.days[d].limit !== lim) { state.days[d].limit = lim; changed = true; }
+      });
+    }
+    if (changed) saveLocal();
+
+    var dates = Object.keys(state.days).sort();
+    var bal = totalBalSen();
+
+    var bEl = $("balance");
+    bEl.textContent = signed(bal);
+    bEl.className = "balance " + (bal > 0 ? "pos" : bal < 0 ? "neg" : "");
+    $("balanceNote").textContent = bal > 0
+      ? "Extra money you have saved so far."
+      : bal < 0
+        ? "You are overspent so far. Spend under your limit to make it up."
+        : "Every day you spend less than your limit, the difference is added here. Spend more, and it is deducted.";
+
+    // menu sub-labels on the home screen
+    var cyc = cycle();
+    var gdNav = groupDays();
+    var runC = gdNav.list.filter(function (x) { return x.running; })[0];
+    $("navSubHist").textContent = gdNav.list.length + (gdNav.list.length === 1 ? " cycle" : " cycles");
+    $("navSubSum").textContent = runC ? "This cycle " + signed(cycleStats(runC, gdNav.groups[runC.id]).net) : "No cycle yet";
+    $("navSubSet").textContent = "Backup & reset";
+    if (cyc && t <= cyc.end) $("navSubCm").textContent = "Daily " + money(allowanceFor(t < cyc.start ? cyc.start : t));
+    else $("navSubCm").textContent = state.salary ? "Update dates" : "Not set yet";
+
+    // today
+    var td = state.days[t];
+    var lim = td ? td.limit : limitFor(t);
+    var spent = td ? sumSen(td.items) : 0;
+    var left = sen(lim) - spent;
+    $("spentTxt").textContent = "Spent " + money(spent);
+    $("limitTxt").textContent = "Limit " + money(sen(lim));
+    var tl = $("todayLeft");
+    tl.textContent = left >= 0 ? "Left " + money(left) : "Over " + money(-left);
+    tl.className = "today-left" + (left < 0 ? " over" : "");
+    var pct = sen(lim) > 0 ? Math.min(100, (spent / sen(lim)) * 100) : (spent > 0 ? 100 : 0);
+    $("fill").style.width = pct + "%";
+    $("fill").className = "fill" + (left < 0 ? " over" : "");
+    $("track").setAttribute("aria-valuenow", String(Math.round(pct)));
+    $("track").setAttribute("aria-valuemin", "0");
+    $("track").setAttribute("aria-valuemax", "100");
+
+    // hint under the meter when the daily amount is not coming from a salary cycle
+    var ch = $("cycleHint");
+    if (!state.salary) { ch.hidden = false; ch.textContent = "No salary set yet. Using a limit of " + money(sen(DEFAULT_LIMIT)) + " for now. Set it in Monthly commitments."; }
+    else if (!cyc) { ch.hidden = false; ch.textContent = "The next salary date isn't valid. Check Monthly commitments."; }
+    else if (t > cyc.end) { ch.hidden = false; ch.textContent = "The next salary date has passed. Tap Start a new cycle in Monthly commitments."; }
+    else if (t < cyc.start) { ch.hidden = false; ch.textContent = "Your new daily limit starts " + shortDate(cyc.start) + "."; }
+    else ch.hidden = true;
+
+    itemList($("todayItems"), t, td || { items: [] });
+
+    $("dt").max = t;
+    if (!$("dt").value) $("dt").value = t;
+
+    renderCommit();
+    renderAdvance();
+    renderSummary();
+
+    renderHistory(groupDays());
+  }
+
+  /* ---------- events: expenses ---------- */
+  $("addForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var a = parseAmount($("amt").value);
+    var err = $("err");
+    if (!(a > 0) || a >= 1000000) { err.textContent = "Enter an amount above RM 0."; $("amt").focus(); return; }
+    var date = $("dt").value || todayStr();
+    if (date > todayStr()) { err.textContent = "The date can't be after today."; return; }
+    err.textContent = "";
+    addItem(date, a, $("note").value.trim());
+    $("amt").value = ""; $("note").value = ""; $("dt").value = todayStr();
+    $("amt").focus();
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("button") : null;
+    if (!b) return;
+    if (b.dataset.go) go(b.dataset.go);
+    else if (b.dataset.back) goBack();
+    else if (b.dataset.del) removeItem(b.dataset.date, b.dataset.del);
+    else if (b.dataset.edit) {
+      editing = { date: b.dataset.date, id: b.dataset.edit };
+      render();
+      var f = document.querySelector(".edit-name"); if (f) f.focus();
+    }
+    else if (b.dataset.save) saveEdit(b);
+    else if (b.dataset.cancel) { editing = null; render(); }
+    else if (b.dataset.delday) {
+      editing = null;
+      var dd = b.dataset.delday, dcur = state.days[dd];
+      if (b.dataset.keep) { if (dcur) setDay(dd, mk(dcur.limit, [])); }
+      else { delete openDays[dd]; setDay(dd, null); }
+    }
+    else if (b.dataset.cedit) {
+      editingC = b.dataset.cedit;
+      render();
+      var cf = document.querySelector(".ce-name"); if (cf) cf.focus();
+    }
+    else if (b.dataset.csave) saveCommitEdit(b);
+    else if (b.dataset.ccancel) { editingC = null; render(); }
+    else if (b.dataset.adel) {
+      pendingAdv = b.dataset.adel;
+      render();
+      $("adCancelBox").scrollIntoView({ block: "center" });
+    }
+    else if (b.dataset.cdel) {
+      state.commitments = state.commitments.filter(function (c) { return c.id !== b.dataset.cdel; });
+      editingC = null;
+      saveLocal(); render();
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    var t = e.target;
+    if (!t || !t.classList) return;
+    var isItemEdit = editing && (t.classList.contains("edit-name") || t.classList.contains("edit-amt")) && !t.classList.contains("ce-name") && !t.classList.contains("ce-amt");
+    var isCommitEdit = editingC && (t.classList.contains("ce-name") || t.classList.contains("ce-amt"));
+    if (!isItemEdit && !isCommitEdit) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      var s = t.closest("li").querySelector(isCommitEdit ? "[data-csave]" : "[data-save]");
+      if (s) s.click();
+    } else if (e.key === "Escape") {
+      editing = null; editingC = null; render();
+    }
+  });
+  $("days").addEventListener("toggle", function (e) {
+    var d = e.target && e.target.dataset ? e.target.dataset.date : null;
+    if (d) { if (e.target.open) openDays[d] = true; else delete openDays[d]; }
+  }, true);
+
+  /* ---------- events: salary + commitments ---------- */
+  $("salSave").addEventListener("click", function () {
+    var a = parseAmount($("salAmt").value);
+    var p = $("salPay").value, n = $("salNext").value;
+    if (!(a > 0) || a >= 1000000000) { toast("Enter a monthly salary above RM 0."); $("salAmt").focus(); return; }
+    if (!p) { toast("Choose the pay date."); return; }
+    if (!n) { toast("Choose the next salary date."); return; }
+    if (n <= p) { toast("The next salary date must be after the pay date."); return; }
+    var oldCyc = cycle();
+    if (oldCyc && addDays(p, 1) > oldCyc.end) { archiveCycle(oldCyc, p); state.cycleLimit = null; }   // clearly a later cycle
+    state.salary = { amount: r2(a), payDate: p, nextDate: n };
+    saveLocal(); render();
+    toast("Salary saved.");
+  });
+
+  /* ---------- events: start a new cycle ---------- */
+  function updateNcPreview() {
+    var a = parseAmount($("ncAmt").value), pay = $("ncPay").value, next = $("ncNext").value;
+    var pv = $("ncPreview");
+    if (!(a > 0) || !pay || !next || next <= pay) { pv.textContent = ""; return; }
+    var start = addDays(pay, 1), total = daysBetween(start, next) + 1;
+    var lim = Math.max(0, Math.round((sen(a) - totalCommitSen()) / total));
+    pv.textContent = "New cycle: " + shortDate(start) + " – " + shortDate(next) + " (" + total + " days). Daily limit: " + money(lim) + ".";
+  }
+  $("ncOpen").addEventListener("click", function () {
+    var oc = cycle(); if (!oc) return;
+    var t = todayStr();
+    var oldLim = state.cycleLimit != null ? Math.round(state.cycleLimit * 100) : Math.max(0, Math.round(poolSen() / oc.total));
+    var pay = (t >= oc.start && t <= oc.end) ? t : oc.end;
+    $("ncAmt").value = r2(state.salary.amount).toFixed(2);
+    $("ncPay").value = pay;
+    $("ncNext").value = plusMonth(pay);
+    $("ncInfo").textContent = "The old cycle (" + shortDate(oc.start) + " – " + shortDate(oc.end) + ") closes on the new pay date, and its days keep " + (state.advances.some(function (a) { return a.date >= oc.start && a.date <= oc.end; }) ? "their own limits (including advances)" : "the old limit of " + money(oldLim)) + ". Your commitments carry over to the new cycle. Change commitments after this, not before.";
+    $("ncPanel").hidden = false;
+    $("ncOpen").hidden = true;
+    updateNcPreview();
+    $("ncPanel").scrollIntoView({ block: "center" });
+  });
+  $("ncCancel").addEventListener("click", function () {
+    $("ncPanel").hidden = true;
+    render();
+  });
+  ["ncAmt", "ncPay", "ncNext"].forEach(function (id) {
+    $(id).addEventListener("input", updateNcPreview);
+    $(id).addEventListener("change", updateNcPreview);
+  });
+  $("ncGo").addEventListener("click", function () {
+    var err = startNewCycle(parseAmount($("ncAmt").value), $("ncPay").value, $("ncNext").value);
+    if (err) { toast(err); return; }
+    $("ncPanel").hidden = true;
+    fillSalaryForm();
+    render();
+    toast("New cycle started. The old cycle is closed.");
+  });
+  $("cmForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("cmName").value.trim();
+    var a = parseAmount($("cmAmt").value);
+    if (!name) { toast("Enter a commitment name."); $("cmName").focus(); return; }
+    if (!(a > 0) || a >= 1000000000) { toast("Enter an amount above RM 0."); $("cmAmt").focus(); return; }
+    state.commitments.push({ id: uid(), name: name.slice(0, 40), amount: r2(a) });
+    $("cmName").value = ""; $("cmAmt").value = "";
+    saveLocal(); render();
+    $("cmName").focus();
+  });
+
+  /* ---------- events: duit pendahuluan ---------- */
+  $("adOpen").addEventListener("click", function () {
+    $("adPanel").hidden = false;
+    renderAdvPreview();
+    $("adAmt").focus();
+  });
+  $("adClose").addEventListener("click", function () { $("adPanel").hidden = true; $("adAmt").value = ""; renderAdvPreview(); });
+  $("adAmt").addEventListener("input", renderAdvPreview);
+  $("adFill").addEventListener("click", function () {
+    var v = Number($("adFill").dataset.fill);
+    if (!(v > 0)) return;
+    $("adAmt").value = (v / 100).toFixed(2);
+    renderAdvPreview();
+  });
+  $("adConfirm").addEventListener("click", function () {
+    var x = parseAmount($("adAmt").value);
+    if (!(x > 0) || !addAdvance(x)) { toast("That amount isn't valid."); renderAdvPreview(); return; }
+    $("adPanel").hidden = true; $("adAmt").value = "";
+    render();
+    toast("Advance of " + money(sen(x)) + " added. Your daily limit is lowered from tomorrow.");
+  });
+  $("adCancelYes").addEventListener("click", function () {
+    var id = pendingAdv;
+    pendingAdv = null;
+    state.advances = state.advances.filter(function (a) { return a.id !== id; });
+    saveLocal(); render();
+    toast("Advance cancelled.");
+  });
+  $("adCancelNo").addEventListener("click", function () { pendingAdv = null; $("adCancelBox").hidden = true; });
+
+  /* ---------- events: month ---------- */
+  $("monPrev").addEventListener("click", function () { shiftCycle(1); });
+  $("monNext").addEventListener("click", function () { shiftCycle(-1); });
+
+  /* ---------- events: backup ---------- */
+  function buildExport() {
+    return JSON.stringify({ app: "daily-spendings", version: 4, exported: todayStr(), limit: state.limit, salary: state.salary, commitments: state.commitments, advances: state.advances, cycles: state.cycles, cycleLimit: state.cycleLimit, days: state.days });
+  }
+  $("exportBtn").addEventListener("click", function () {
+    var box = $("dataBox");
+    box.value = buildExport();
+    box.focus(); box.select();
+    toast("Data exported. Tap Copy, then keep it somewhere safe.");
+  });
+  $("copyBtn").addEventListener("click", function () {
+    var box = $("dataBox");
+    if (!box.value.trim()) box.value = buildExport();
+    var txt = box.value;
+    function fallback() {
+      try {
+        box.focus(); box.select();
+        var ok = document.execCommand("copy");
+        toast(ok ? "Copied." : "Couldn't copy. Press and hold the text and choose Copy.");
+      } catch (e) { toast("Couldn't copy. Press and hold the text and choose Copy."); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { toast("Copied."); }, fallback);
+    } else fallback();
+  });
+  $("importBtn").addEventListener("click", function () {
+    var raw = $("dataBox").value.trim();
+    if (!raw) { toast("Paste your data into the box first."); return; }
+    var parsed = null;
+    try { parsed = sanitize(JSON.parse(raw)); } catch (e) {}
+    if (!parsed) { toast("That data isn't valid. Make sure you paste the full exported text."); return; }
+    pendingImport = parsed;
+    var n = Object.keys(parsed.days).length;
+    $("importMsg").textContent = "Import will REPLACE all your current data with the pasted data (" + n + " days of records). Continue?";
+    $("importConfirm").hidden = false;
+    $("importConfirm").scrollIntoView({ block: "center" });
+  });
+  $("importNo").addEventListener("click", function () {
+    pendingImport = null;
+    $("importConfirm").hidden = true;
+  });
+  $("importYes").addEventListener("click", function () {
+    if (!pendingImport) { $("importConfirm").hidden = true; return; }
+    state = pendingImport;
+    pendingImport = null;
+    openDays = {}; editing = null; editingC = null; pendingAdv = null; viewCycle = null;
+    saveLocal();
+    $("dataBox").value = "";
+    $("importConfirm").hidden = true;
+    fillSalaryForm();
+    render();
+    toast("Data restored.");
+  });
+
+  /* ---------- events: reset ---------- */
+  $("resetBtn").addEventListener("click", function () {
+    $("resetBtn").hidden = true;
+    $("resetConfirm").hidden = false;
+    $("resetConfirm").scrollIntoView({ block: "center" });
+  });
+  $("resetNo").addEventListener("click", function () {
+    $("resetConfirm").hidden = true;
+    $("resetBtn").hidden = false;
+  });
+  $("resetYes").addEventListener("click", resetAll);
+
+  /* keep the field you are typing in above the on-screen keyboard */
+  var kbTimer = null;
+  function isField(el) { return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA"); }
+  function bringIntoView(el) {
+    if (!isField(el) || document.activeElement !== el) return;
+    var r = el.getBoundingClientRect();
+    var vh = window.innerHeight || document.documentElement.clientHeight || 600;
+    // the keyboard covers roughly the bottom 45% of the screen, so keep the field in the top half
+    if (r.bottom > vh * 0.5 || r.top < 70) window.scrollBy({ top: r.top - vh * 0.22, behavior: "smooth" });
+  }
+  document.addEventListener("focusin", function (e) {
+    if (!isField(e.target)) return;
+    document.body.classList.add("kb");
+    var el = e.target;
+    clearTimeout(kbTimer);
+    kbTimer = setTimeout(function () { bringIntoView(el); }, 320);
+  });
+  document.addEventListener("focusout", function () {
+    clearTimeout(kbTimer);
+    kbTimer = setTimeout(function () {
+      if (!isField(document.activeElement)) document.body.classList.remove("kb");
+    }, 200);
+  });
+  window.addEventListener("resize", function () {
+    var el = document.activeElement;
+    if (isField(el)) setTimeout(function () { bringIntoView(el); }, 120);
+  });
+
+  /* navigation + refresh when the app comes back to the screen (new day, etc.) */
+  window.addEventListener("hashchange", route);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && !editing && !editingC) { $("dt").max = todayStr(); render(); }
+  });
+
+  /* a new day starts at midnight: add its daily money even if the app was left open */
+  var lastDay = todayStr();
+  setInterval(function () {
+    var t = todayStr();
+    if (t === lastDay) return;
+    var dtEl = $("dt");
+    if (!dtEl.value || dtEl.value === lastDay) dtEl.value = t;
+    lastDay = t;
+    dtEl.max = t;
+    if (!editing && !editingC) render();
+  }, 30000);
+
+  /* ---------- init ---------- */
+  loadLocal();
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  $("storeNote").textContent = "Saved on this phone only. Use Export to back up.";
+  route();
+})();
+</script>
+</body>
+</html>
