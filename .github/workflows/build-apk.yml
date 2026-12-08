@@ -59,11 +59,11 @@ jobs:
         run: ./gradlew assembleDebug
 
       - name: Namakan APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk baki-harian-plus.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk daily-spendings.apk
 
       - name: Terbit Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Baki Harian Plus v1.0.${{ github.run_number }}
-          files: baki-harian-plus.apk
+          name: Daily Spendings v1.0.${{ github.run_number }}
+          files: daily-spendings.apk
