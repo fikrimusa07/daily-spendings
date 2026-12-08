@@ -1,0 +1,8 @@
+{
+  "appId": "com.dailyspendings",
+  "appName": "Daily Spendings",
+  "webDir": "www",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force"
+  }
+}
