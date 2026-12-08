@@ -1,6 +1,6 @@
 {
-  "appId": "com.bakiharian.plus",
-  "appName": "Baki Harian Plus",
+  "appId": "com.dailyspendings",
+  "appName": "Daily Spendings",
   "webDir": "www",
   "android": {
     "adjustMarginsForEdgeToEdge": "force"
