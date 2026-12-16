@@ -190,6 +190,12 @@ details.day > summary::-webkit-details-marker { display: none; }
 .panel .row > button { flex: 1 1 120px; }
 .foot { color: var(--muted); font-size: 12.5px; }
 #toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: calc(100vw - 32px); z-index: 20; }
+.searchbar { display: flex; gap: 10px; align-items: center; }
+.searchbar input { flex: 1; }
+#histResults { display: flex; flex-direction: column; gap: 8px; }
+.res { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid var(--line); }
+.res-date { font-size: 12.5px; color: var(--muted); font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.res .items .item { border-top: none; padding-top: 2px; }
 .fgrid > .span { grid-column: 1 / -1; }
 .adprev { white-space: pre-line; font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .adprev:empty { display: none; }
@@ -254,6 +260,11 @@ details.day > summary::-webkit-details-marker { display: none; }
       <button class="back" type="button" data-back="1" aria-label="Back">‹ Back</button>
       <h2 id="histTitle">History</h2>
     </div>
+    <div class="searchbar" id="histSearchWrap">
+      <input id="histSearch" type="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search spending by name, amount or date" aria-label="Search spending">
+      <button class="btn-link" type="button" id="histSearchClear" hidden>Clear</button>
+    </div>
+    <div id="histResults" hidden></div>
     <div class="cyc-list" id="histList"></div>
     <div id="histDetail" hidden>
       <div class="days" id="days"></div>
@@ -450,7 +461,8 @@ details.day > summary::-webkit-details-marker { display: none; }
   var editingC = null;     // commitment id being edited
   var pendingAdv = null;   // advance id waiting for cancel confirmation
   var viewCycle = null;    // cycle shown in Ringkasan
-  var histCycle = null;    // cycle opened in Sejarah (from the #sejarah/<id> address)
+  var histCycle = null;
+  var searchQ = "";        // text typed in the History search box    // cycle opened in Sejarah (from the #sejarah/<id> address)
   var pendingImport = null;
   var toastTimer = null;
 
@@ -674,6 +686,7 @@ details.day > summary::-webkit-details-marker { display: none; }
     var all = document.querySelectorAll(".screen");
     for (var i = 0; i < all.length; i++) all[i].hidden = all[i].dataset.screen !== cur;
     histCycle = cur === "sejarah" && hashParts()[1] ? hashParts()[1] : null;
+    if (cur !== "sejarah") { searchQ = ""; $("histSearch").value = ""; $("histSearchClear").hidden = true; }
     editing = null; editingC = null; pendingAdv = null; pendingImport = null;
     $("adPanel").hidden = true; $("adCancelBox").hidden = true; $("adAmt").value = "";
     $("importConfirm").hidden = true;
@@ -1074,12 +1087,52 @@ details.day > summary::-webkit-details-marker { display: none; }
     if (idx >= 0 && to >= 0 && to < list.length) { viewCycle = list[to].id; renderSummary(); }
   }
 
+  // every item (in every cycle) whose name, amount or date contains all the words typed
+  function searchHits(q) {
+    var tokens = String(q || "").toLowerCase().split(/\s+/).filter(Boolean);
+    var hits = [];
+    if (!tokens.length) return hits;
+    Object.keys(state.days).sort().reverse().forEach(function (d) {
+      state.days[d].items.forEach(function (it) {
+        var hay = ((it.n || "") + " " + r2(it.a).toFixed(2) + " " + d + " " + dayLabel(d)).toLowerCase();
+        for (var i = 0; i < tokens.length; i++) { if (hay.indexOf(tokens[i]) < 0) return; }
+        hits.push({ d: d, it: it });
+      });
+    });
+    return hits;
+  }
+  function renderSearch(q) {
+    var box = $("histResults");
+    box.textContent = "";
+    var hits = searchHits(q);
+    if (!hits.length) { box.appendChild(h("p", "empty", "Nothing found. Try a different word or amount.")); return; }
+    var total = 0;
+    hits.forEach(function (x) { total += sen(x.it.a); });
+    box.appendChild(h("p", "hint", hits.length + (hits.length === 1 ? " result" : " results") + " · " + money(total)));
+    if (hits.length > 100) box.appendChild(h("p", "hint", "Showing the first 100 matches. Type more to narrow it down."));
+    var gd = groupDays(), cycOf = {};
+    gd.list.forEach(function (c) { gd.groups[c.id].forEach(function (d) { cycOf[d] = c; }); });
+    hits.slice(0, 100).forEach(function (x) {
+      var row = h("div", "res");
+      var c = cycOf[x.d];
+      row.appendChild(h("div", "res-date", dayLabel(x.d) + (c && c.id !== "none" ? " · " + cycleLabel(c) : "")));
+      var ul = h("ul", "items");
+      itemList(ul, x.d, { items: [x.it] }, true);      // same edit (pen) and delete (x) buttons as the day lists
+      row.appendChild(ul);
+      box.appendChild(row);
+    });
+  }
+
   function renderHistory(gd) {
     var listEl = $("histList"), detail = $("histDetail"), title = $("histTitle");
     var c = null;
     gd.list.forEach(function (x) { if (x.id === histCycle) c = x; });
     if (!c) histCycle = null;
     listEl.hidden = !!c; detail.hidden = !c;
+    $("histSearchWrap").hidden = !!c;                  // the search box belongs to the cycle list, not to one cycle's days
+    var q = c ? "" : searchQ.trim();
+    $("histResults").hidden = !q;
+    if (q) { listEl.hidden = true; title.textContent = "History"; renderSearch(q); return; }
     title.textContent = c ? cycleLabel(c) : "History";
 
     if (!c) {                                         // level 1: pick a cycle
@@ -1381,6 +1434,16 @@ details.day > summary::-webkit-details-marker { display: none; }
   $("adCancelNo").addEventListener("click", function () { pendingAdv = null; $("adCancelBox").hidden = true; });
 
   /* ---------- events: month ---------- */
+  $("histSearch").addEventListener("input", function () {
+    searchQ = $("histSearch").value;
+    $("histSearchClear").hidden = !searchQ;
+    renderHistory(groupDays());
+  });
+  $("histSearchClear").addEventListener("click", function () {
+    searchQ = ""; $("histSearch").value = ""; $("histSearchClear").hidden = true;
+    renderHistory(groupDays());
+    $("histSearch").focus();
+  });
   $("monPrev").addEventListener("click", function () { shiftCycle(1); });
   $("monNext").addEventListener("click", function () { shiftCycle(-1); });
 
