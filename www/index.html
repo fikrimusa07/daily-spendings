@@ -360,6 +360,10 @@ details.day > summary::-webkit-details-marker { display: none; }
           <label class="label" for="salNext">Next salary</label>
           <input id="salNext" type="date">
         </div>
+        <div class="field full">
+          <label class="label" for="salCarry">Carried over from the previous cycle (RM, optional)</label>
+          <input class="amt" id="salCarry" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off">
+        </div>
         <button class="btn-primary" type="button" id="salSave">Save salary</button>
       </div>
       <p class="hint" style="margin:0">Spending starts the day after the pay date, and the next salary date is counted too. Use "Save salary" to correct the cycle that is running.</p>
@@ -379,6 +383,11 @@ details.day > summary::-webkit-details-marker { display: none; }
           <div class="field">
             <label class="label" for="ncNext">Next salary</label>
             <input id="ncNext" type="date">
+          </div>
+          <div class="field full" id="ncCarryWrap" hidden>
+            <label class="label" for="ncCarry">Carry over the old cycle's remaining money (RM)</label>
+            <input class="amt" id="ncCarry" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off">
+            <p class="hint" id="ncCarryInfo" style="margin:0"></p>
           </div>
         </div>
         <p class="hint" id="ncPreview" style="margin:0"></p>
@@ -533,7 +542,7 @@ details.day > summary::-webkit-details-marker { display: none; }
     if (end < start) return null;
     return { start: start, end: end, total: daysBetween(start, end) + 1 };
   }
-  function poolSen() { return state.salary ? sen(state.salary.amount) - totalCommitSen() : 0; }
+  function poolSen() { return state.salary ? sen(state.salary.amount) + sen(state.salary.carry || 0) - totalCommitSen() : 0; }
   // daily limit (in sen) = (salary - commitments) / all days in the cycle, minus any Duit Pendahuluan
   // spread over the days from the day it was taken to the last day of the cycle. Spending does not affect it.
   function allowanceFor(date) {
@@ -574,7 +583,7 @@ details.day > summary::-webkit-details-marker { display: none; }
     state.cycles.push({ start: oldCyc.start, end: end, limit: lim });
   }
   // returns an error message, or null when the new cycle was started
-  function startNewCycle(a, pay, next) {
+  function startNewCycle(a, pay, next, carry) {
     var oldCyc = cycle();
     if (!oldCyc) return "There is no cycle to close.";
     if (!(a > 0) || a >= 1000000000) return "Enter a monthly salary above RM 0.";
@@ -582,8 +591,12 @@ details.day > summary::-webkit-details-marker { display: none; }
     if (!next) return "Choose the next salary date.";
     if (pay < oldCyc.start) return "The pay date can't be before the old cycle started (" + shortDate(oldCyc.start) + ").";
     if (next <= pay) return "The next salary date must be after the pay date.";
+    if (pay > todayStr()) return "The pay date can't be after today. Start the new cycle on or after the day your salary arrives.";           // days of the old cycle that are still to come would otherwise never be counted
+    carry = Number(carry) || 0;
+    if (carry < 0 || carry >= 1000000000) carry = 0;
     archiveCycle(oldCyc, pay);
     state.salary = { amount: r2(a), payDate: pay, nextDate: next };
+    if (carry > 0) state.salary.carry = r2(carry);
     state.cycleLimit = null;
     saveLocal(); render();
     return null;
@@ -594,6 +607,13 @@ details.day > summary::-webkit-details-marker { display: none; }
     Object.keys(state.days).forEach(function (d) { b += dayDelta(state.days[d]); });
     state.advances.forEach(function (a) { b += sen(a.amount); });
     return b;
+  }
+  // money the running cycle has not "earned" yet: the limits of its days still to come (from tomorrow on)
+  function remainingOldSen(oc) {
+    var from = addDays(todayStr(), 1), tot = 0, n = 0;
+    if (from < oc.start) from = oc.start;
+    for (var d = from; d <= oc.end; d = addDays(d, 1)) { tot += allowanceFor(d) || 0; n++; }
+    return { sen: tot, days: n };
   }
   // numbers for the Duit Pendahuluan card (null when no salary cycle is running)
   function advInfo() {
@@ -680,6 +700,7 @@ details.day > summary::-webkit-details-marker { display: none; }
     $("salAmt").value = s ? r2(s.amount).toFixed(2) : "";
     $("salPay").value = s ? s.payDate : "";
     $("salNext").value = s ? s.nextDate : "";
+    $("salCarry").value = s && s.carry > 0 ? r2(s.carry).toFixed(2) : "";
   }
   function route() {
     var cur = currentScreen();
@@ -738,6 +759,8 @@ details.day > summary::-webkit-details-marker { display: none; }
       var sa = Number(v.salary.amount);
       if (sa > 0 && sa < 1000000000 && DATE_RE.test(String(v.salary.payDate)) && DATE_RE.test(String(v.salary.nextDate))) {
         salary = { amount: r2(sa), payDate: String(v.salary.payDate), nextDate: String(v.salary.nextDate) };
+        var sc = Number(v.salary.carry);
+        if (sc > 0 && sc < 1000000000) salary.carry = r2(sc);
       }
     }
     var commitments = [];
@@ -903,9 +926,10 @@ details.day > summary::-webkit-details-marker { display: none; }
       dailyEl.textContent = "—";
       ex.textContent = "Enter your salary and dates below to work out your daily limit.";
     } else {
-      var pool = sen(s.amount) - totalC;
-      leftEl.textContent = (pool < 0 ? "−" : "") + money(pool);
-      leftEl.className = "v" + (pool < 0 ? " neg" : "");
+      var left0 = sen(s.amount) - totalC;                 // salary minus commitments
+      leftEl.textContent = (left0 < 0 ? "−" : "") + money(left0);
+      leftEl.className = "v" + (left0 < 0 ? " neg" : "");
+      var pool = left0 + sen(s.carry || 0);               // what the daily limit is worked out from
       if (!cyc) {
         dailyEl.textContent = "—";
         ex.textContent = "The next salary date must be after the pay date.";
@@ -926,6 +950,7 @@ details.day > summary::-webkit-details-marker { display: none; }
       }
     }
 
+    if (state.salary && state.salary.carry > 0 && cyc && t <= cyc.end) ex.textContent += " Includes " + money(sen(state.salary.carry)) + " carried over from the previous cycle.";
     // commitment list
     var ul = $("cmList");
     ul.textContent = "";
@@ -1346,8 +1371,12 @@ details.day > summary::-webkit-details-marker { display: none; }
     if (!n) { toast("Choose the next salary date."); return; }
     if (n <= p) { toast("The next salary date must be after the pay date."); return; }
     var oldCyc = cycle();
-    if (oldCyc && addDays(p, 1) > oldCyc.end) { archiveCycle(oldCyc, p); state.cycleLimit = null; }   // clearly a later cycle
+    var closing = !!oldCyc && addDays(p, 1) > oldCyc.end;                         // clearly a later cycle
+    if (closing && p > todayStr()) { toast("The pay date can't be after today. Start the new cycle on or after the day your salary arrives."); return; }
+    if (closing) { archiveCycle(oldCyc, p); state.cycleLimit = null; }
+    var carryIn = closing ? 0 : parseAmount($("salCarry").value);                 // carried money belongs to one cycle only
     state.salary = { amount: r2(a), payDate: p, nextDate: n };
+    if (carryIn > 0 && carryIn < 1000000000) state.salary.carry = r2(carryIn);
     saveLocal(); render();
     toast("Salary saved.");
   });
@@ -1357,9 +1386,12 @@ details.day > summary::-webkit-details-marker { display: none; }
     var a = parseAmount($("ncAmt").value), pay = $("ncPay").value, next = $("ncNext").value;
     var pv = $("ncPreview");
     if (!(a > 0) || !pay || !next || next <= pay) { pv.textContent = ""; return; }
+    if (pay > todayStr()) { pv.textContent = "The pay date can't be after today. Start the new cycle on or after the day your salary arrives."; return; }
+    var carry = parseAmount($("ncCarry").value); if (!(carry > 0)) carry = 0;
     var start = addDays(pay, 1), total = daysBetween(start, next) + 1;
-    var lim = Math.max(0, Math.round((sen(a) - totalCommitSen()) / total));
+    var lim = Math.max(0, Math.round((sen(a) + sen(carry) - totalCommitSen()) / total));
     pv.textContent = "New cycle: " + shortDate(start) + " – " + shortDate(next) + " (" + total + " days). Daily limit: " + money(lim) + ".";
+    if (carry > 0) pv.textContent += " Includes " + money(sen(carry)) + " carried over.";
   }
   $("ncOpen").addEventListener("click", function () {
     var oc = cycle(); if (!oc) return;
@@ -1369,6 +1401,10 @@ details.day > summary::-webkit-details-marker { display: none; }
     $("ncAmt").value = r2(state.salary.amount).toFixed(2);
     $("ncPay").value = pay;
     $("ncNext").value = plusMonth(pay);
+    var rem = remainingOldSen(oc);
+    $("ncCarryWrap").hidden = !(rem.sen > 0);
+    $("ncCarry").value = rem.sen > 0 ? (rem.sen / 100).toFixed(2) : "";
+    $("ncCarryInfo").textContent = rem.sen > 0 ? (rem.days + (rem.days === 1 ? " day left in the old cycle, worth " : " days left in the old cycle, worth ") + money(rem.sen) + ". Carry all or part of it into the new cycle's daily limit, or enter 0 to leave it behind.") : "";
     $("ncInfo").textContent = "The old cycle (" + shortDate(oc.start) + " – " + shortDate(oc.end) + ") closes on the new pay date, and its days keep " + (state.advances.some(function (a) { return a.date >= oc.start && a.date <= oc.end; }) ? "their own limits (including advances)" : "the old limit of " + money(oldLim)) + ". Your commitments carry over to the new cycle. Change commitments after this, not before.";
     $("ncPanel").hidden = false;
     $("ncOpen").hidden = true;
@@ -1379,12 +1415,12 @@ details.day > summary::-webkit-details-marker { display: none; }
     $("ncPanel").hidden = true;
     render();
   });
-  ["ncAmt", "ncPay", "ncNext"].forEach(function (id) {
+  ["ncAmt", "ncPay", "ncNext", "ncCarry"].forEach(function (id) {
     $(id).addEventListener("input", updateNcPreview);
     $(id).addEventListener("change", updateNcPreview);
   });
   $("ncGo").addEventListener("click", function () {
-    var err = startNewCycle(parseAmount($("ncAmt").value), $("ncPay").value, $("ncNext").value);
+    var err = startNewCycle(parseAmount($("ncAmt").value), $("ncPay").value, $("ncNext").value, parseAmount($("ncCarry").value));
     if (err) { toast(err); return; }
     $("ncPanel").hidden = true;
     fillSalaryForm();
